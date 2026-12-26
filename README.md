@@ -1,2 +1,23 @@
-# MTGA-Draft-17Lands-CN
-MTGA Draft 17Lands 中文增强版 · Windows 轮抽助手，中文牌名、实战悬浮窗与签名更新
+# MTGA Draft 17Lands 中文增强版
+
+面向 Windows x64 的非官方中文轮抽助手，基于 [unrealities/MTGA_Draft_17Lands](https://github.com/unrealities/MTGA_Draft_17Lands) 开发。
+
+**[下载最新版 MTGA-Draft-CN.exe](https://github.com/underthelaoxian-creator/MTGA-Draft-17Lands-CN/releases/latest/download/MTGA-Draft-CN.exe)**　·　[版本记录与对应源码](https://github.com/underthelaoxian-creator/MTGA-Draft-17Lands-CN/releases)
+
+## 初次使用
+
+1. 把 EXE 放在有写入权限的独立文件夹中运行，无需安装 Python 或编译工具。
+2. 在程序内选择轮抽系列和赛事，下载对应的 17Lands 数据集。
+3. 打开实战悬浮窗，点击卡牌查看卡图与统计。点击「上手胜率」或「胜率提升」可切换排序方向。色组默认自动识别，也可手动选择。
+
+## 更新中文增强版
+
+程序启动后会在后台检查本仓库的最新正式发布，也可以打开「工具 → 检查中文增强版更新」。程序访问 GitHub 获取更新清单，确认下载后校验清单的 Ed25519 签名和文件的 SHA-256 摘要。下载完成后可选择是否立即重启。
+
+新版以带版本号的文件名保存在原目录。下次请启动新版，使用快捷方式的用户请把目标改为新版文件。旧版仍可手动启动。程序内签名验证与 Windows 代码签名是两套机制。
+
+本仓库主页提供下载说明。每次发布的完整客户端源码见该版本附件 MTGA-Draft-CN-source.zip。
+
+## 署名
+
+原软件版权归 bstaple1（2022）及 unrealities（2024）所有，保留 [MIT 许可](LICENSE)。第三方商标、卡牌及图像权利归各自权利人所有。本项目与 Wizards of the Coast、17Lands 无官方关联。
