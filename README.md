@@ -2,7 +2,7 @@
 
 面向 Windows x64 的非官方中文轮抽助手，基于 [unrealities/MTGA_Draft_17Lands](https://github.com/unrealities/MTGA_Draft_17Lands) 开发。
 
-**[下载最新版 MTGA-Draft-CN.exe](https://github.com/underthelaoxian-creator/MTGA-Draft-17Lands-CN/releases/latest/download/MTGA-Draft-CN.exe)**　·　[版本记录与对应源码](https://github.com/underthelaoxian-creator/MTGA-Draft-17Lands-CN/releases)
+**[下载最新版 MTGA-Draft-CN.exe](https://github.com/underthelaoxian-creator/MTGA-Draft-17Lands-CN/releases/latest/download/MTGA-Draft-CN.exe)**　·　[下载最新版源码](https://github.com/underthelaoxian-creator/MTGA-Draft-17Lands-CN/releases/latest/download/MTGA-Draft-CN-source.zip)　·　[版本记录](https://github.com/underthelaoxian-creator/MTGA-Draft-17Lands-CN/releases)
 
 ## 初次使用
 
@@ -14,7 +14,7 @@
 
 ## 更新中文增强版
 
-程序启动后会在后台检查本仓库的最新正式发布，也可以打开「工具 → 检查中文增强版更新」。程序访问 GitHub 获取更新清单，确认下载后校验清单的 Ed25519 签名和文件的 SHA-256 摘要。下载完成后可选择是否立即重启。
+从 CN-5 起，程序每次启动都会在后台分别检查原版和汉化版。打开「工具 → 检查原版与汉化版更新」可查看当前汉化版、最新原版和最新汉化版。若原版领先，程序会提示等待汉化。它只提供本仓库经验证的中文增强版下载，无需安装 Codex。程序访问 GitHub 获取更新清单，确认下载后校验清单的 Ed25519 签名和文件的 SHA-256 摘要。下载完成后可选择是否立即重启。
 
 从 CN-3 起，确认更新并重启后，程序会在同目录保留旧版 .bak 备份，并沿用原文件名和路径，原快捷方式可继续使用。从 CN-1 或 CN-2 升级时，如提示选择旧版，请选择快捷方式指向的 EXE。程序内签名验证与 Windows 代码签名是两套机制。
 
