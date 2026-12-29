@@ -1,0 +1,333 @@
+"""
+src/advisor/mana_base.py
+Frank Karsten mathematically-optimized mana base generation and source analysis.
+"""
+
+from src import constants
+from src.card_utils import overall_win_rate
+from src.mana_cost import assign_mana_colors, mana_color_demand, off_color_requirements
+
+_BASIC_NAMES = {"W": "Plains", "U": "Island", "B": "Swamp", "R": "Mountain", "G": "Forest"}
+_SNOW_SOURCES = {f"Snow-Covered {name}": color for color, name in _BASIC_NAMES.items()}
+
+
+def calculate_dynamic_mana_base(spells, non_basic_lands, colors, forced_count=17):
+    if forced_count <= 0:
+        return []
+
+    strict_pips, max_pip_in_single_card = (
+        {c: 0 for c in constants.CARD_COLORS},
+        {c: 0 for c in constants.CARD_COLORS},
+    )
+    lowest_cmc = {c: 99 for c in constants.CARD_COLORS}
+
+    analyzer = ManaSourceAnalyzer(spells + non_basic_lands)
+    existing_sources = analyzer.sources
+    # Auto Lands keeps drafted snow basics. Credit those already in the deck
+    # without treating basic lands in the draft pool as splash fixing.
+    for land in non_basic_lands:
+        color = _SNOW_SOURCES.get(land.get("name"))
+        if color and "Basic" in land.get("types", []):
+            existing_sources[color] += land.get("count", 1)
+    any_color_lands = analyzer.any_color_land_sources
+    any_color_spells = analyzer.any_color_spell_sources
+    any_color_enabler_pips = analyzer.any_color_enabler_pips
+
+    for card, assigned in zip(spells, assign_mana_colors(spells, colors)):
+        copies = card.get("count", 1)
+        cmc = int(card.get("cmc", 99) or 99)
+        # The assignment includes fallback pips for missing costs, even in
+        # colors outside a Soup build's three preferred colors.
+        for c in set(assigned):
+            count = assigned.count(c)
+            strict_pips[c] += count * copies
+            max_pip_in_single_card[c] = max(count, max_pip_in_single_card[c])
+            lowest_cmc[c] = min(cmc, lowest_cmc[c])
+
+    # Cover every color the deck actually pips, not just the declared ones —
+    # splash/hybrid spells outside the declared colors still need sources.
+    active_colors = [c for c in constants.CARD_COLORS if strict_pips[c] > 0]
+    if not active_colors:
+        active_colors = [c for c in colors] if colors else ["W", "U", "B", "R", "G"]
+    sorted_active = sorted(active_colors, key=lambda c: strict_pips[c], reverse=True)
+
+    targets = {}
+    for c in sorted_active:
+        pips, max_pip = strict_pips.get(c, 0), max_pip_in_single_card.get(c, 0)
+        if max_pip >= 3:
+            target = 9
+        elif max_pip == 2:
+            target = 6 if pips <= 3 else (7 if pips <= 5 else 8)
+        else:
+            if pips == 0:
+                target = 0
+            elif pips == 1:
+                target = 3
+            elif pips <= 3:
+                target = 4
+            elif pips <= 5:
+                target = 5
+            elif pips <= 8:
+                target = 7
+            else:
+                target = 8
+
+        if lowest_cmc.get(c, 99) <= 1 and target > 0:
+            target = max(target, 8)
+        elif lowest_cmc.get(c, 99) == 2 and target > 0:
+            target = max(target, 7)
+        if any_color_enabler_pips.get(c, 0) > 0:
+            target = max(target, 8)
+        targets[c] = target
+
+    allocations = {c: 0 for c in sorted_active}
+    for c in sorted_active:
+        # One-shot fixers (Treasure makers etc.) are worth roughly half a
+        # permanent source and can't be the backbone of a color; only lands
+        # that produce any color count at full weight.
+        effective_spell_fixers = max(
+            0, any_color_spells - any_color_enabler_pips.get(c, 0)
+        )
+        effective_any = any_color_lands + min(2, effective_spell_fixers // 2)
+        provided = existing_sources.get(c, 0) + effective_any
+        deficit = targets[c] - provided
+
+        color_max_pip = max_pip_in_single_card.get(c, 0)
+        if c not in sorted_active[:2]:
+            allocations[c] = max(0, min(deficit, 4 if color_max_pip >= 2 else 2))
+        else:
+            allocations[c] = max(0, deficit)
+
+    total_allocated = sum(allocations.values())
+    if total_allocated > forced_count:
+        diff = total_allocated - forced_count
+        trim_order = list(reversed(sorted_active))
+        while diff > 0:
+            for c in trim_order:
+                if allocations[c] > 0 and diff > 0:
+                    if (
+                        allocations[c] == 1
+                        and c not in sorted_active[:2]
+                        and any(allocations[k] > 1 for k in trim_order)
+                    ):
+                        continue
+                    allocations[c] -= 1
+                    diff -= 1
+    elif total_allocated < forced_count:
+        # Distribute the remaining slots where they help most: the color with
+        # the most pips per source it already has (instead of dumping the
+        # whole remainder onto the primary color).
+        diff = forced_count - total_allocated
+        while diff > 0:
+            best_c = max(
+                sorted_active,
+                key=lambda c: strict_pips[c]
+                / (existing_sources.get(c, 0) + allocations[c] + 1.0),
+            )
+            allocations[best_c] += 1
+            diff -= 1
+
+    # Never leave a pipped color with zero sources of any kind.
+    for c in sorted_active:
+        if (
+            allocations[c] == 0
+            and existing_sources.get(c, 0) == 0
+            and any_color_lands == 0
+        ):
+            donor = max(allocations, key=lambda k: allocations[k])
+            if allocations[donor] > 1:
+                allocations[donor] -= 1
+                allocations[c] += 1
+
+    lands = []
+    for c, count in allocations.items():
+        if count > 0:
+            lands.extend(create_basic_lands(c, count))
+
+    final_diff = forced_count - len(lands)
+    if final_diff > 0:
+        fallback_color = sorted_active[0] if sorted_active else "W"
+        lands.extend(create_basic_lands(fallback_color, final_diff))
+    return lands
+
+
+def create_basic_lands(color, count):
+    if count <= 0:
+        return []
+    return [
+        {
+            "name": _BASIC_NAMES.get(color, "Wastes"),
+            "cmc": 0,
+            "types": ["Land", "Basic"],
+            "colors": [color],
+            "count": 1,
+        }
+        for _ in range(count)
+    ]
+
+
+def is_castable(card, colors, strict=True):
+    """Color feasibility, not proof of sufficient sources or mana this turn."""
+    card_colors, mana_cost = card.get("colors", []), card.get("mana_cost", "")
+    if not card_colors and not mana_cost:
+        return True
+    if strict:
+        return not off_color_requirements(card, colors)
+    else:
+        return any(c in colors for c in card_colors)
+
+
+class ManaSourceAnalyzer:
+    def __init__(self, pool):
+        self.pool = pool
+        self.sources = {c: 0 for c in constants.CARD_COLORS}
+        # Lands that produce any color are dependable sources; spells that fix
+        # (Treasure makers, dorks) are transient and must be discounted by the
+        # mana base math.
+        self.any_color_land_sources = 0
+        self.any_color_spell_sources = 0
+        self.any_color_enabler_pips = {c: 0 for c in constants.CARD_COLORS}
+        self.total_fixing_cards = 0
+        for card in self.pool:
+            self._evaluate(card)
+
+    @property
+    def any_color_sources(self):
+        return self.any_color_land_sources + self.any_color_spell_sources
+
+    def _evaluate(self, card):
+        count, types, tags = (
+            card.get("count", 1),
+            card.get("types", []),
+            card.get("tags", []),
+        )
+        text, name = (
+            str(card.get("oracle_text", card.get("text", ""))).lower(),
+            card.get("name", "").lower(),
+        )
+        card_colors, is_land = card.get("colors", []), "Land" in types
+
+        specific_fixing_map = {
+            "plainscycling": "W",
+            "search your library for a plains": "W",
+            "islandcycling": "U",
+            "search your library for an island": "U",
+            "swampcycling": "B",
+            "search your library for a swamp": "B",
+            "mountaincycling": "R",
+            "search your library for a mountain": "R",
+            "forestcycling": "G",
+            "search your library for a forest": "G",
+        }
+
+        specific_match_found = False
+        for phrase, color_sym in specific_fixing_map.items():
+            if phrase in text:
+                self.sources[color_sym] += count
+                self.total_fixing_cards += count
+                specific_match_found = True
+
+        is_universal = any(
+            phrase in text for phrase in constants.FIXING_KEYWORDS
+        ) or any(fn in name for fn in constants.FIXING_NAMES)
+
+        if (
+            "fixing_ramp" in tags
+            and not is_land
+            and not specific_match_found
+            and not is_universal
+        ):
+            produces_specific = False
+            for c_sym in constants.CARD_COLORS:
+                if (
+                    f"add {{{c_sym.lower()}}}" in text
+                    or f"adds {{{c_sym.lower()}}}" in text
+                ):
+                    self.sources[c_sym] += count
+                    produces_specific = True
+            if produces_specific:
+                self.total_fixing_cards += count
+            else:
+                is_universal = True
+
+        if is_universal and not specific_match_found:
+            if is_land:
+                self.any_color_land_sources += count
+            else:
+                self.any_color_spell_sources += count
+            self.total_fixing_cards += count
+            for c in card_colors:
+                if c in self.any_color_enabler_pips:
+                    self.any_color_enabler_pips[c] += count
+            return
+
+        if is_land and "Basic" not in types:
+            if not card_colors and "fixing_ramp" in tags and not specific_match_found:
+                self.any_color_land_sources += count
+                self.total_fixing_cards += count
+                return
+            for c in card_colors:
+                if c in self.sources:
+                    self.sources[c] += count
+            if len(card_colors) > 1 or "fixing_ramp" in tags:
+                self.total_fixing_cards += count
+
+
+def count_fixing(pool):
+    analyzer = ManaSourceAnalyzer(pool)
+    return {
+        c: analyzer.sources[c] + analyzer.any_color_sources
+        for c in constants.CARD_COLORS
+    }
+
+
+def get_strict_colors(spells):
+    pips = mana_color_demand(spells)
+    return [c for c in constants.CARD_COLORS if pips[c] > 0]
+
+
+def select_useful_lands(pool, target_colors, metrics=None):
+    useful_lands = []
+    baseline_wr = 54.0
+    if metrics:
+        b, _ = metrics.get_metrics("All Decks", constants.DATA_FIELD_GIHWR_ESTIMATE)
+        if b > 0:
+            baseline_wr = b
+
+    for card in pool:
+        name, types = card.get("name", ""), card.get("types", [])
+        if name in constants.BASIC_LANDS or "Land" not in types or "Basic" in types:
+            continue
+
+        text, card_colors = (
+            str(card.get("oracle_text", card.get("text", ""))).lower(),
+            card.get("colors", []),
+        )
+        is_universal = any(
+            phrase in text for phrase in constants.FIXING_KEYWORDS
+        ) or any(fn in name.lower() for fn in constants.FIXING_NAMES)
+        gihwr = overall_win_rate(card)
+
+        if (
+            is_universal
+            or (card_colors and all(c in target_colors for c in card_colors))
+            or not card_colors
+        ):
+            if gihwr >= (baseline_wr - 2.0) or gihwr == 0.0:
+                useful_lands.append(card)
+
+    colorless_lands = [
+        c
+        for c in useful_lands
+        if not c.get("colors")
+        and not any(fn in c.get("name", "").lower() for fn in constants.FIXING_NAMES)
+    ]
+    if len(colorless_lands) > 2:
+        colorless_lands.sort(
+            key=overall_win_rate,
+            reverse=True,
+        )
+        for c in colorless_lands[2:]:
+            useful_lands.remove(c)
+
+    return useful_lands

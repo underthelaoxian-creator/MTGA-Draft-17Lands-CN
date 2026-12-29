@@ -1,0 +1,13 @@
+MTGA Draft 17Lands 中文增强版 4.40 CN-6
+上游 https://github.com/unrealities/MTGA_Draft_17Lands/tree/e43f73a6b0f6df63a8a922bfbfe9f6989f4fc9f7
+
+在 Windows x64 上使用 Python 3.14 的独立虚拟环境。请在源码根目录执行以下命令。
+
+    python -m pip install numpy==2.5.4 Pillow==13.0.0 pydantic==2.14.1 requests==2.34.2 ttkbootstrap==2.2.5 numba==0.68.1 scipy==1.18.1 pywin32==312 cryptography==51.0.1
+    python -m pip install pyinstaller==6.22.3 jaraco-text platformdirs importlib-metadata zipp
+    python -m unittest test_score_details test_live_picks test_dual_update test_cn_install test_cn_release
+    python -m PyInstaller --noconfirm main.spec
+
+生成的单文件程序位于 dist\MTGA_Draft_Tool.exe。发布版文件名为 MTGA-Draft-CN.exe。
+可运行 dist\MTGA_Draft_Tool.exe --smoke-ui 检查界面启动。
+源码包不含本地配置、测试对局、数据集或发布签名私钥。
