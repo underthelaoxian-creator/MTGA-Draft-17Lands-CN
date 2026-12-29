@@ -46,6 +46,21 @@ def checked_copy(source, expected, suffix):
             raise
 
 
+def _replace_checked(source, target, expected_target):
+    """Windows can briefly lock either EXE, including during rollback."""
+    deadline = time.monotonic() + 45
+    while True:
+        if target.is_symlink() or digest(target) != expected_target:
+            raise ValueError("目标程序已变化，已取消替换")
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(.5)
+
+
 def install(new, old, expected, previous, start=launch):
     if (new.parent != old.parent or old.suffix.lower() != ".exe"
             or old.is_symlink() or new.is_symlink() or old.samefile(new)
@@ -54,24 +69,13 @@ def install(new, old, expected, previous, start=launch):
     temp = checked_copy(new, expected, ".tmp")
     try:
         backup = checked_copy(old, previous, ".bak")
-        deadline = time.monotonic() + 45
-        while True:
-            if old.is_symlink() or digest(old) != previous:
-                raise ValueError("原程序已变化，已取消替换")
-            try:
-                os.replace(temp, old)
-                break
-            except PermissionError:
-                if time.monotonic() >= deadline:
-                    raise
-                time.sleep(.5)
+        _replace_checked(temp, old, previous)
         try:
             start(old)
         except OSError:
             restore = checked_copy(backup, previous, ".tmp")
             try:
-                if digest(old) == expected:
-                    os.replace(restore, old)
+                _replace_checked(restore, old, expected)
             finally:
                 restore.unlink(missing_ok=True)
             raise

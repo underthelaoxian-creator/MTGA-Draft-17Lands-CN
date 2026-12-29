@@ -51,6 +51,33 @@ class TestInstall(unittest.TestCase):
         self.assertEqual(self.old.read_bytes(), b"old")
         self.assertEqual(next(self.folder.glob("*.bak")).read_bytes(), b"old")
 
+    def test_rollback_retries_transient_windows_lock(self):
+        real = os.replace
+        self.start.side_effect = OSError("launch failed")
+        attempts = []
+        def replace(src, target):
+            attempts.append(src)
+            if len(attempts) == 2:
+                raise PermissionError("file in use")
+            real(src, target)
+        with patch.object(os, "replace", side_effect=replace), patch.object(c.time, "sleep") as wait:
+            with self.assertRaisesRegex(OSError, "launch failed"):
+                self.run_update()
+        wait.assert_called_once_with(.5)
+        self.assertEqual(len(attempts), 3)
+        self.assertEqual(self.old.read_bytes(), b"old")
+        self.assertEqual(next(self.folder.glob("*.bak")).read_bytes(), b"old")
+
+    def test_rollback_does_not_overwrite_external_change(self):
+        def changed(old):
+            old.write_bytes(b"changed")
+            raise OSError()
+        self.start.side_effect = changed
+        with self.assertRaises(ValueError):
+            self.run_update()
+        self.assertEqual(self.old.read_bytes(), b"changed")
+        self.assertEqual(next(self.folder.glob("*.bak")).read_bytes(), b"old")
+
     def test_backup_failure(self):
         real = c.checked_copy
         def copy(src, sha, suffix):
