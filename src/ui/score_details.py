@@ -59,15 +59,20 @@ def _cast(rec, t, subtotal):
 
 
 def _deck(rec, t):
+    change = ""
+    if t.raw_deck_value is not None:
+        if t.raw_deck_value < 0:
+            change = f"快速构筑原始增量 {t.raw_deck_value:.4g}。本牌可不入套，按 0 参与比较。"
+        else:
+            change = f"最佳快速构筑评分增量 {t.deck_value:+.4f}。"
     if t.deck_status:
-        return t.deck_status + "，不加减分。"
+        return change + t.deck_status + "，不加减分。"
     if t.deck_value is None:
         return "没有可用的套牌比较记录。"
     direction = "高于" if rec.deck_shift > 0 else "低于" if rec.deck_shift < 0 else "等于"
     step = (f"{t.deck_step:.3f}（初分标准差）" if t.score_spread
             else f"{t.deck_step:g}（初分相同，按 1 计算）")
-    return (f"加入本牌后，最佳快速构筑评分变化 {t.deck_value:+.4f}，"
-            f"{direction}包内 {t.deck_count} 种牌的平均变化 {t.deck_mean:+.4f}。"
+    return (f"{change}该值{direction}包内 {t.deck_count} 种牌的平均增量 {t.deck_mean:+.4f}。"
             f"增量差 ÷ {t.deck_spread:.4g}（增量标准差）× {step}。")
 
 

@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import time
 import platform
@@ -501,6 +502,18 @@ def normalize_color_string(color_string: str) -> str:
     return "".join(sorted_symbols)
 
 
+def average_pick(value):
+    """17Lands' average pick rounded to two decimals, or None unless it is a
+    finite, positive number."""
+    if isinstance(value, bool):
+        return None
+    try:
+        pick = round(float(value), 2)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return pick if math.isfinite(pick) and pick > 0 else None
+
+
 def is_cache_stale(filepath: str, hours: int = 24) -> bool:
     """Checks if a file is older than the specified hours."""
     if not os.path.exists(filepath):
@@ -552,26 +565,3 @@ def sanitize_card_name(name: str) -> str:
             name = name.replace(bad, good)
 
     return name
-
-
-def bind_scroll(widget, scroll_command):
-    """
-    Applies cross-platform mouse wheel bindings to a Tkinter widget.
-    Smoothly handles OS-specific Delta calculation quirks.
-    """
-    import sys
-
-    if sys.platform == "darwin":
-        widget.bind(
-            "<MouseWheel>", lambda e: scroll_command(-1 * e.delta, "units"), add="+"
-        )
-    elif sys.platform == "win32":
-        widget.bind(
-            "<MouseWheel>",
-            lambda e: scroll_command(-1 * (int(e.delta) // 120), "units"),
-            add="+",
-        )
-    else:
-        # Linux / X11
-        widget.bind("<Button-4>", lambda e: scroll_command(-1, "units"), add="+")
-        widget.bind("<Button-5>", lambda e: scroll_command(1, "units"), add="+")

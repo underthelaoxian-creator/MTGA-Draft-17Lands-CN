@@ -24,7 +24,8 @@ from src.deck import DECK_SIZE, Deck
 from src.ui.styles import Theme
 from src.card_names import display_name
 from src.ui.components import DynamicTreeviewManager, CardToolTip, AutoScrollbar
-from src.utils import bind_scroll, normalize_color_string
+from src.ui.scrolling import bind_scroll
+from src.utils import normalize_color_string
 
 
 class CustomDeckPanel(ttk.Frame):
@@ -244,8 +245,7 @@ class CustomDeckPanel(ttk.Frame):
                 self.stats_canvas_window, width=e.width
             ),
         )
-        bind_scroll(self.stats_canvas, self.stats_canvas.yview_scroll)
-        bind_scroll(self.stats_frame, self.stats_canvas.yview_scroll)
+        bind_scroll(self.stats_canvas)
 
         # 3. Sim & Hand Tab
         self.hand_tab = ttk.Frame(self.notebook, padding=Theme.scaled_val(15))
@@ -307,8 +307,7 @@ class CustomDeckPanel(ttk.Frame):
                 self.hand_canvas_window, width=e.width
             ),
         )
-        bind_scroll(self.hand_canvas, self.hand_canvas.yview_scroll)
-        bind_scroll(self.hand_container, self.hand_canvas.yview_scroll)
+        bind_scroll(self.hand_canvas)
 
         self.sim_outer_frame = ttk.Labelframe(
             self.hand_tab,
@@ -350,8 +349,7 @@ class CustomDeckPanel(ttk.Frame):
         )
         self.sim_canvas.bind("<Configure>", _on_sim_canvas_resize)
 
-        bind_scroll(self.sim_canvas, self.sim_canvas.yview_scroll)
-        bind_scroll(self.sim_frame, self.sim_canvas.yview_scroll)
+        bind_scroll(self.sim_canvas)
 
         self.sim_label = ttk.Label(
             self.sim_frame,
@@ -443,7 +441,7 @@ class CustomDeckPanel(ttk.Frame):
         self.after(
             0,
             lambda: self._show_sim_loading(
-                "自动优化中，正在检查单张换牌方案…"
+                "正在逐一比较有评分的主牌咒语和可施放的备牌咒语…"
             ),
         )
         try:
@@ -654,7 +652,7 @@ class CustomDeckPanel(ttk.Frame):
                 sim_frame,
                 text=(optimization_note.replace("Optimized: Power Up", "优化后强度提升")
                       .replace("Optimized: no main-deck spell has a win rate to compare", "主牌咒语缺少胜率数据，无法比较。")
-                      .replace("None of the swaps checked improved the deck score.", "已检查的换牌方案均未提高套牌评分。")),
+                      .replace("No one-spell swap improves the deck score.", "单换一张咒语无法提高套牌评分。")),
                 font=Theme.scaled_font(9, "bold"),
                 bootstyle="success",
             )

@@ -13,6 +13,7 @@ import json
 
 from src import constants
 from src.card_logic import field_process_sort, row_color_tag
+from src.ui.scrolling import bind_scroll
 from src.ui.styles import Theme
 from src.card_names import display_name as card_title
 from src.utils import open_file
@@ -434,17 +435,7 @@ class DashboardFrame(ttk.Frame):
         self._sidebar_canvas.bind("<Configure>", _on_sidebar_resize)
         self.sidebar_container.bind("<Configure>", _on_sidebar_content_resize)
 
-        # Cross-platform safe scrolling
-        from src.utils import bind_scroll
-
-        bind_scroll(self._sidebar_canvas, self._sidebar_canvas.yview_scroll)
-        bind_scroll(self.sidebar_container, self._sidebar_canvas.yview_scroll)
-        self.sidebar_container.bind(
-            "<Enter>",
-            lambda e: bind_scroll(
-                self.sidebar_container, self._sidebar_canvas.yview_scroll
-            ),
-        )
+        bind_scroll(self._sidebar_canvas)
 
         if self.sidebar_visible:
             self.h_splitter.add(self.sidebar_frame, weight=0)

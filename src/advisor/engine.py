@@ -210,8 +210,9 @@ class DraftAdvisor:
         """Move each recommendation by its card's value to the deck (in place).
 
         score + DECK_VALUE_WEIGHT × SD(scores) × z(value), with the SD and the
-        z taken over the pack's distinct cards. A pack whose cards all add the
-        same keeps its scores."""
+        z taken over the pack's distinct cards. A card can be left out of the
+        deck, so a value below zero counts as zero. A pack whose cards all add
+        the same keeps its scores."""
         def skipped(reason):
             for rec in recommendations:
                 rec.score_trace.deck_status = reason
@@ -223,15 +224,21 @@ class DraftAdvisor:
             skipped("可比较的不同牌名不足两种" if len(scores) < 2 else "套牌修正未启用")
             return
         try:
-            values = self._deck_values(pack_cards)
+            raw_values = self._deck_values(pack_cards)
         except Exception as e:
             logger.warning(f"Deck value error: {e}")
             skipped("快速构筑失败，保留初分")
             return
         values = {
-            name: value for name, value in values.items()
+            name: max(0.0, value) for name, value in raw_values.items()
             if name in scores and isinstance(value, (int, float)) and math.isfinite(value)
         }
+        # Keep the actual quick-build delta for display even when the
+        # nonnegative values are all equal and the shift is skipped.
+        for rec in recommendations:
+            if rec.card_name in values:
+                rec.score_trace.raw_deck_value = raw_values[rec.card_name]
+                rec.score_trace.deck_value = values[rec.card_name]
         if len(values) < 2:
             skipped("有效的套牌增量不足两项")
             return
@@ -245,7 +252,6 @@ class DraftAdvisor:
         for rec in recommendations:
             shift = step * (values.get(rec.card_name, mean) - mean) / spread
             trace = rec.score_trace
-            trace.deck_value = values.get(rec.card_name)
             trace.deck_count = len(values)
             trace.score_spread = score_spread
             trace.deck_mean, trace.deck_spread, trace.deck_step = mean, spread, step

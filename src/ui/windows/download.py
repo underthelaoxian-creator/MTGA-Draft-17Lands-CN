@@ -12,6 +12,7 @@ from src.configuration import CONFIG_LOCK, write_configuration
 from src.file_extractor import FileExtractor
 from src.utils import retrieve_local_set_list, read_local_manifest
 from src.ui.components import DynamicTreeviewManager, AutoScrollbar
+from src.ui.scrolling import bind_scroll
 from src.ui.styles import Theme
 
 
@@ -64,10 +65,7 @@ class DownloadWindow(ttk.Frame):
         container.bind("<Configure>", _on_content_resize)
         canvas.bind("<Configure>", _on_canvas_resize)
 
-        from src.utils import bind_scroll
-
-        bind_scroll(canvas, canvas.yview_scroll)
-        bind_scroll(container, canvas.yview_scroll)
+        bind_scroll(canvas)
 
         self.table_manager = DynamicTreeviewManager(
             container,
@@ -206,18 +204,22 @@ class DownloadWindow(ttk.Frame):
         self.vars["start"] = tkinter.StringVar(value="2019-01-01")
         self.vars["end"] = tkinter.StringVar(value=str(date.today()))
 
-        self.vars["period"] = tkinter.StringVar(
-            value=constants.TIME_PERIOD_DEFAULT_LABEL
-        )
+        default_period = constants.download_period_label(constants.TIME_PERIOD_DEFAULT)
+        self.vars["period"] = tkinter.StringVar(value=default_period)
         ttk.Label(form, text="时间范围：").grid(
             row=2, column=0, sticky="e", padx=Theme.scaled_val(5)
         )
         ttk.OptionMenu(
             form,
             self.vars["period"],
-            constants.TIME_PERIOD_DEFAULT_LABEL,
-            *constants.TIME_PERIOD_LABELS,
+            default_period,
+            *constants.DOWNLOAD_PERIODS,
         ).grid(row=2, column=1, sticky="ew", pady=Theme.scaled_val(2))
+        ttk.Label(
+            form, text="全时段保留历史胜率，平均选取顺位优先用最近一周的数据。",
+            wraplength=Theme.scaled_val(255), justify="left",
+            font=Theme.scaled_font(9),
+        ).grid(row=2, column=2, columnspan=2, sticky="w", padx=Theme.scaled_val(5))
 
         self.btn_dl = ttk.Button(
             form, text="下载所选数据集", command=self._manual_download
@@ -472,7 +474,7 @@ class DownloadWindow(ttk.Frame):
             self.vars["group"].set(args.user_group)
             self.vars["start"].set(args.start)
             self.vars["end"].set(args.end)
-            self.vars["period"].set(constants.time_period_label(args.time_period))
+            self.vars["period"].set(constants.download_period_label(args.time_period))
             self.update_idletasks()
             self._start_download(args)
 
@@ -644,7 +646,7 @@ class DownloadWindow(ttk.Frame):
         try:
             thr_str = self.vars["threshold"].get().strip() or "500"
             if not thr_str.isdigit():
-                raise ValueError("Min Games must be numeric.")
+                raise ValueError("最少对局数必须为数字。")
             threshold = int(thr_str)
         except ValueError as e:
             messagebox.showerror("下载错误", str(e))

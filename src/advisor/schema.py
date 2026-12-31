@@ -32,6 +32,7 @@ class ScoreTrace:
     basic: bool = False
     initial: Optional[float] = None
     deck_status: str = ""
+    raw_deck_value: Optional[float] = None
     deck_value: Optional[float] = None
     deck_count: int = 0
     deck_mean: float = 0.0

@@ -16,7 +16,7 @@ from tkinter import messagebox
 import requests
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-BUILD = 6
+BUILD = 7
 REPO = "underthelaoxian-creator/MTGA-Draft-17Lands-CN"
 PUBLIC = "517d0369d218616fbe753430bff6e57be171c4efdb1239ba8b512afbb69a694f"
 ASSET = "MTGA-Draft-CN.exe"

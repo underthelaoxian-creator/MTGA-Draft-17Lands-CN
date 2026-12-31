@@ -10,7 +10,7 @@ from src.card_utils import PAIR_RATE_GAMES
 from src.card_names import display_name
 from src.ui.styles import Theme
 from src.ui.score_panel import ScoreBrowser
-from src.utils import bind_scroll
+from src.ui.scrolling import bind_scroll
 
 
 COLORS = {"W": ("白", "#ffeab8"), "U": ("蓝", "#72b9ff"), "B": ("黑", "#c6a2ec"),
@@ -148,11 +148,11 @@ class LivePicks(ttk.Frame):
         self.meter.pack(side="bottom",fill="x")
         self.meter.bind("<Configure>",self.draw_meter)
         self.canvas = tk.Canvas(self, highlightthickness=0, bd=0, background=BG,
-                                width=1, height=1, yscrollincrement=16)
+                                width=1, height=1, yscrollincrement=1)
         self.canvas.live_preview=True
-        self.detail=tk.Canvas(self,height=152,width=1,highlightthickness=0,bd=0,bg=BG,yscrollincrement=8)
+        self.detail=tk.Canvas(self,height=152,width=1,highlightthickness=0,bd=0,bg=BG,yscrollincrement=1)
         self.detail.pack(side="bottom",fill="x")
-        bind_scroll(self.detail,self.detail.yview_scroll)
+        bind_scroll(self.detail)
         self.detail.bind("<Configure>",self.draw)
         self.scroll=tk.Canvas(self,width=13,height=1,highlightthickness=0,bd=0)
         self.scroll.pack(side="right",fill="y")
@@ -161,14 +161,14 @@ class LivePicks(ttk.Frame):
         self.scroll.bind("<Button-1>",self._scroll_press)
         self.scroll.bind("<B1-Motion>",self._scroll_drag)
         self.scroll.configure(cursor="hand2")
-        bind_scroll(self.scroll,self.canvas.yview_scroll)
+        self.scroll._wheel_target = self.canvas
         self.heading=tk.Canvas(self,width=1,height=28,highlightthickness=0,bd=0)
         self.heading.pack(fill="x")
         self.heading.bind("<Button-1>",self._sort_click)
         self.heading.bind("<Motion>",lambda e:self.heading.configure(cursor="hand2" if self._stat_at(e.x) else ""))
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<Configure>", self.draw)
-        bind_scroll(self.canvas, self.canvas.yview_scroll)
+        bind_scroll(self.canvas)
         self.canvas.tag_bind("action", "<Enter>", lambda e: self.canvas.configure(cursor="hand2"))
         self.canvas.tag_bind("action", "<Leave>", lambda e: self.canvas.configure(cursor=""))
         self.canvas.bind("<Button-1>", self._select)
@@ -196,7 +196,7 @@ class LivePicks(ttk.Frame):
     def _scroll_press(self,event):
         self.drag_offset=None
         if event.y<15 or event.y>self.scroll.winfo_height()-15:
-            self.canvas.yview_scroll(-1 if event.y<15 else 1,"units")
+            self.canvas.yview_scroll(-16 if event.y<15 else 16,"units")
         elif self.thumb_top<=event.y<=self.thumb_bottom:
             self.drag_offset=event.y-self.thumb_top
         else:

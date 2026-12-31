@@ -100,9 +100,23 @@ class TestScoreDetails(unittest.TestCase):
         c.update(mana_cost="", colors=["B", "R"])
         self.assertIn("估计", score_steps(self.evaluate([c])["A"])[3].reason)
 
-    def test_negative_marginal_value_can_still_earn_points(self):
+    def test_negative_values_are_zero_even_when_all_deltas_are_negative(self):
         cards = [card("A"), card("B"), card("B")]
         out = self.evaluate(cards, {"A": -.2, "B": -.4})
+        for r in out.values():
+            self.assertEqual(r.score_trace.deck_value, 0)
+            self.assertEqual(r.deck_shift, 0)
+            self.assertIn("按 0", score_steps(r)[5].reason)
+            self.assertIn("完全相同", score_steps(r)[5].reason)
+
+    def test_floor_precedes_comparison_without_changing_raw_trace(self):
+        cards = [card("A"), card("B"), card("B")]
+        out = self.evaluate(cards, {"A": .2, "B": -.4})
+        self.assertEqual(out["B"].score_trace.raw_deck_value, -.4)
+        self.assertEqual(out["B"].score_trace.deck_value, 0)
+        self.assertAlmostEqual(out["B"].score_trace.deck_mean, .1)
+        self.assertAlmostEqual(out["B"].deck_shift, -1)
+        self.assertIn("低于", score_steps(out["B"])[5].reason)
         self.assertAlmostEqual(out["A"].deck_shift, 1)
         self.assertIn("高于", score_steps(out["A"])[5].reason)
         self.assertIn("初分相同", score_steps(out["A"])[5].reason)

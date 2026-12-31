@@ -4,7 +4,7 @@ from tkinter import ttk
 
 from src.card_names import display_name
 from src.ui.score_details import score_steps
-from src.utils import bind_scroll
+from src.ui.scrolling import bind_scroll
 
 BG, HEAD, RULE = "#101d30", "#192d46", "#304761"
 GOLD, WHITE, MUTED = "#f4d6a1", "#f1f6ff", "#b7cbe4"
@@ -127,10 +127,10 @@ class ScoreWindow(tk.Toplevel):
         self.body.configure(bg=BG)
         scroll = ttk.Scrollbar(self, orient="vertical", command=self.body.yview)
         scroll.pack(side="right", fill="y")
-        self.body.configure(yscrollcommand=scroll.set, yscrollincrement=12)
+        self.body.configure(yscrollcommand=scroll.set, yscrollincrement=1)
         self.body.pack(expand=True, fill="both")
         self.body.bind("<Configure>", self._draw)
-        bind_scroll(self.body, self.body.yview_scroll)
+        bind_scroll(self.body)
         for key, direction in (("Prior", -1), ("Next", 1)):
             self.bind(f"<{key}>", lambda e, d=direction: self.body.yview_scroll(d, "pages"))
         self.deiconify()

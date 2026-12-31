@@ -32,9 +32,9 @@ def get_resource_dir():
 BASE_DIR = get_base_dir()
 RESOURCE_DIR = get_resource_dir()
 
-APPLICATION_VERSION = "4.40"
+APPLICATION_VERSION = "4.41"
 OLD_APPLICATION_VERSION = "4.22"
-PREVIOUS_APPLICATION_VERSION = "0439"
+PREVIOUS_APPLICATION_VERSION = "0440"
 
 FONT_SANS_SERIF = "Arial"
 FONT_MONO_SPACE = "Courier"
@@ -482,14 +482,30 @@ TIME_PERIOD_OPTIONS = {
     "First Week": "FIRST_WEEK",
     "All Except First Week": "ALL_EXCEPT_FIRST_WEEK",
 }
+# Preserve existing data keys and filenames. Translate only the download menu.
+DOWNLOAD_PERIODS = {
+    "全时段": "ALL_TIME",
+    "最近一次赛事": "LATEST_EVENT",
+    "最近两周": "LAST_TWO_WEEKS",
+    "最近一周": "LAST_WEEK",
+    "最近一天": "LAST_DAY",
+    "首周": "FIRST_WEEK",
+    "首周以外": "ALL_EXCEPT_FIRST_WEEK",
+}
 TIME_PERIOD_LABELS = list(TIME_PERIOD_OPTIONS.keys())
 TIME_PERIOD_DEFAULT_LABEL = "All Time"
 TIME_PERIOD_DEFAULT = "ALL_TIME"
+# An all-time download takes its average picks (ATA) from this period.
+TIME_PERIOD_RECENT_PICKS = "LAST_WEEK"
 
 
 def time_period_value(label: str) -> str:
     """UI label -> 17Lands query value, falling back to All Time."""
-    return TIME_PERIOD_OPTIONS.get(label, TIME_PERIOD_DEFAULT)
+    return DOWNLOAD_PERIODS.get(label, TIME_PERIOD_OPTIONS.get(label, TIME_PERIOD_DEFAULT))
+
+
+def download_period_label(value: str) -> str:
+    return next((k for k, v in DOWNLOAD_PERIODS.items() if v == value), "全时段")
 
 
 def time_period_label(value: str) -> str:

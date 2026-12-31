@@ -3,7 +3,6 @@ import tkinter as tk
 from tkinter.font import Font
 
 from src.ui.live_picks import draw_card_label
-from src.utils import bind_scroll
 
 
 class PackLabels:
@@ -56,7 +55,7 @@ class PackLabels:
             for ev in ("<ButtonPress-1>", "<ButtonRelease-1>"):
                 c.bind(ev, lambda e,seq=ev:t.event_generate(seq, x=e.x_root-t.winfo_rootx(),
                                                             y=e.y_root-t.winfo_rooty()))
-            bind_scroll(c,t.yview_scroll)
+            # The application wheel handler routes events to the parent tree.
             self.cells.append(c)
         return self.cells[index]
 

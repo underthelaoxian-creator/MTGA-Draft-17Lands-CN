@@ -67,7 +67,7 @@ try:
         earlier=seen.get(id(pack),[])
         scanner.retrieve_current_missing_cards.return_value=[c for c in earlier if c not in pack]
         overlay.update_data(pack,[colors or "All Decks"],m,{},pick,recs,[],signals)
-        overlay.lbl_info.configure(text="星际迷航 · 模拟")
+        overlay.lbl_info.configure(text=f"星际迷航 · 模拟 CN-{BUILD}")
     def take(event=None):
         global packs,pack,round_no
         if not pack: return

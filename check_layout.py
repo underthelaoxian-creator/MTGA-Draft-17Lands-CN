@@ -74,7 +74,19 @@ try:
         items=canvas.find_withtag('card:Ugin, Eye of the Storms')
         coords=[canvas.coords(i) for i in items if canvas.type(i)=='text']
         assert coords[0][1]<coords[1][1]<coords[2][1] and coords[2][0]==12
+    def check_wheel(target, area):
+        area.yview_moveto(0)
+        pump()
+        assert area.yview()[1] < 1
+        target.event_generate("<MouseWheel>", delta=-120, x=4, y=5)
+        pump()
+        assert area.yview()[0] > 0
+        target.event_generate("<MouseWheel>", delta=120, x=4, y=5)
+        pump()
+        assert area.yview()[0] == 0
     check_layout()
+    check_wheel(canvas, canvas)
+    check_wheel(pan.scroll, canvas)
     sort('score')
     assert pan.descending
     values=[r.contextual_score for r in pan.visible_recs]
@@ -112,7 +124,7 @@ try:
         view.geometry("328x425+530+70")
         pump()
         capture_score("窄窗明细.png")
-        assert view.body.yview()[1]<1
+        check_wheel(view.body, view.body)
         view.body.yview_moveto(1)
         pump()
         assert view.body.yview()[1]==1

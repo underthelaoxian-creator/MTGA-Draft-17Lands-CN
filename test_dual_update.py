@@ -5,11 +5,23 @@ from src import cn_update as u
 
 
 class TestChannels(unittest.TestCase):
+    def test_download_periods(self):
+        from src import constants as c
+        self.assertEqual(len(c.DOWNLOAD_PERIODS), 7)
+        self.assertEqual(set(c.DOWNLOAD_PERIODS.values()), set(c.TIME_PERIOD_OPTIONS.values()))
+        for label, value in c.TIME_PERIOD_OPTIONS.items():
+            cn = c.download_period_label(value)
+            self.assertIn(cn, c.DOWNLOAD_PERIODS)
+            self.assertEqual(c.time_period_value(cn), value)
+            self.assertEqual(c.time_period_value(label), value)
+        self.assertEqual(c.TIME_PERIOD_RECENT_PICKS, c.time_period_value("最近一周"))
+        self.assertEqual(c.time_period_value("未知"), "ALL_TIME")
+
     def test_tag(self):
         with patch.object(u.requests, "get") as get:
             response = get.return_value.__enter__.return_value
             response.is_redirect = True
-            for tag, version in [("MTGA_Draft_Tool_V0440","4.40"),("v4.41","4.41"),("v4.40.1","4.40.1"),("V0500","5.00")]:
+            for tag, version in [("MTGA_Draft_Tool_V0441","4.41"),("MTGA_Draft_Tool_V0440","4.40"),("v4.41","4.41"),("v4.40.1","4.40.1"),("V0500","5.00")]:
                 response.headers={"Location":"https://github.com/unrealities/MTGA_Draft_17Lands/releases/tag/"+tag}
                 self.assertEqual(u.official_version(),version)
 

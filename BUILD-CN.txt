@@ -1,5 +1,5 @@
-MTGA Draft 17Lands 中文增强版 4.40 CN-6
-上游 https://github.com/unrealities/MTGA_Draft_17Lands/tree/e43f73a6b0f6df63a8a922bfbfe9f6989f4fc9f7
+MTGA Draft 17Lands 中文增强版 4.41 CN-7
+上游 https://github.com/unrealities/MTGA_Draft_17Lands/tree/3f0d4e45bb3dad54bf3d5d0fcba6497533d2824b
 
 在 Windows x64 上使用 Python 3.14 的独立虚拟环境。请在源码根目录执行以下命令。
 
