@@ -1,10 +1,41 @@
-# MTGA Draft 17Lands 中文增强版
+# MTGA Draft AI · 中文增强版试用分支
 
-面向 Windows x64 的非官方中文轮抽助手，基于 [unrealities/MTGA_Draft_17Lands](https://github.com/unrealities/MTGA_Draft_17Lands) 开发。
+本分支基于 Windows x64 中文增强版 **4.41 CN-7**，在实战悬浮窗中新增「AI」页。你可以查看本包候选牌的排序，切换三个模型，并在赛后记录自己认可的其他选择。原有的推荐分明细、统计、牌池和组牌功能均保留。
 
-**[下载最新版 MTGA-Draft-CN.exe](https://github.com/underthelaoxian-creator/MTGA-Draft-17Lands-CN/releases/latest/download/MTGA-Draft-CN.exe)**　·　[下载最新版源码](https://github.com/underthelaoxian-creator/MTGA-Draft-17Lands-CN/releases/latest/download/MTGA-Draft-CN-source.zip)　·　[版本记录](https://github.com/underthelaoxian-creator/MTGA-Draft-17Lands-CN/releases)
+> **当前只发布了 AI 客户端源码。** GitHub 上的中文增强版正式发布包不含本分支的 AI 功能。AI 试用版 EXE 和 `ai-data` 资源包尚未公开发布。仅克隆仓库或下载 17Lands 数据无法启用 AI 推理。
 
-## 4.41 CN-7 更新
+[AI 试用说明与支持的 24 个系列](AI-试用说明.md) · [下载此分支源码](https://github.com/underthelaoxian-creator/MTGA-Draft-17Lands-CN/archive/refs/heads/feature/ai-draft-assistant.zip)
+
+## 使用 AI 推荐
+
+目前支持**八人单抓 PremierDraft**，每包前 8 抓提供建议。第 9 抓起只记录实际选牌，供后续牌包参考。请仅在允许使用外部辅助的赛事中试用。
+
+1. **准备资源。** 将 `ai-data` 放在试用版 `MTGA-Draft-AI.exe` 旁，源码运行时放在 `main.py` 旁。目录内需要 `models.npz` 和对应系列的统计文件，例如 `SOS.npz`。新系列需要单独适配统计包。
+2. **开始轮抽。** 在 Arena 启用详细日志，按下方中文增强版的步骤下载对应赛事数据。第一抓前打开实战悬浮窗，点击「AI」开始本地分析和记录。保持悬浮窗开启，切换页签仍会记录。
+3. **查看推荐。** 前三名标星。百分数表示模型估计的历史选择倾向，不能解读为胜率或选对的概率。遇到历史不完整、卡牌无法识别或缺少资源时，AI 页会暂停推荐。
+4. **赛后复盘。** 点击「复盘与评价」，选择场次、抓位和模型，评价该模型的首选。如果有多张牌都合理，可以选择「可以接受，有多个合理选择」，在备注中写下其他牌名并保存。
+
+三个模型在本机同时计算，切换下拉菜单即可查看同一抓的不同排序。
+
+| 模型 | 训练目标 |
+|---|---|
+| N21（默认） | 用 21 个系列的轮抽记录学习玩家如何选牌 |
+| JEPA-D | 额外学习已有牌池中最终进入首局主牌的部分 |
+| JEPA-BD | 分别学习已有牌中保留的部分和后续补入主牌的部分 |
+
+AI 推理只使用当前能看到的信息。复盘和评价保存在本机 `ai-reviews/`，不会自动上传。中文增强版原有的数据下载和更新检查仍会联网。**接受正式版程序更新会替换 AI 试用版**，请将两个版本放在不同目录。
+
+### 验证进度
+
+已完成 41 项本地测试、合成牌包界面测试及 Windows 启动检查。SOS、MSH、HOB 共 216 抓离线回放中，三个模型的首选均与研究版一致。这项检查验证了客户端推理的一致性，真人实战表现仍待测试。构建和复核步骤见 [AI 试用说明](AI-试用说明.md)。
+
+## 中文增强版正式发布
+
+以下链接和说明适用于常规中文增强版。该版本基于 [unrealities/MTGA_Draft_17Lands](https://github.com/unrealities/MTGA_Draft_17Lands) 开发。
+
+**[下载正式版 MTGA-Draft-CN.exe](https://github.com/underthelaoxian-creator/MTGA-Draft-17Lands-CN/releases/latest/download/MTGA-Draft-CN.exe)**　·　[下载正式版源码](https://github.com/underthelaoxian-creator/MTGA-Draft-17Lands-CN/releases/latest/download/MTGA-Draft-CN-source.zip)　·　[版本记录](https://github.com/underthelaoxian-creator/MTGA-Draft-17Lands-CN/releases)
+
+### 4.41 CN-7 更新
 
 本版同步[原版 4.41](https://github.com/unrealities/MTGA_Draft_17Lands/releases/tag/MTGA_Draft_Tool_V0441)，保留中文牌名、实战悬浮窗、逐牌推荐分明细和签名更新。
 
@@ -13,7 +44,7 @@
 - 自动优化会逐一比较有评分的主牌和可施放的备牌咒语。混色至多带三张牌，每张只含一个额外颜色的法术力符号，并需有对应的调色来源。多色套牌选牌时不再额外奖励调色。
 - 改进滚动条拖动和滚轮操作，实战列表与推荐分明细窗也支持新版滚动方式。
 
-## 初次使用
+### 初次使用
 
 1. 把 EXE 放在有写入权限的独立文件夹中运行，无需安装 Python 或编译工具。
 2. 在程序内选择轮抽系列和赛事，下载对应的 17Lands 数据集。
@@ -21,7 +52,7 @@
 4. 在「实战」页点击「推荐分」「末见抓位」「上手胜率」或「胜率提升」可切换排序方向。末见抓位越小，表示这张牌平均越早从牌包中消失。
 5. 右上角色组菜单默认自动识别。选择「全样本」可查看当前数据集全部色组的胜率，也可指定某一色组。
 
-## 推荐分明细
+### 推荐分明细
 
 从 4.40 CN-6 起，点击「实战」页每张牌的分数或「明细」即可查看本次计算。主窗口、侧栏选牌建议和悬浮窗「补充包」页也可直接点击分数。隐藏了分数列时，选中牌后点「推荐分明细」。牌名仍可打开卡图和统计。
 
@@ -29,7 +60,7 @@
 - 面板依次列出全局基础分、色组与样本修正、包内强牌奖励、施放倍率和实际扣分、舍入后初分、套牌相对修正与最终分。使用估算值、跳过基本地或排除套牌比较时会说明原因。
 - 评分与原版 4.41 一致。表格的色组筛选只改变显示的统计数据。套牌修正取决于本牌增量与可比较牌平均增量的差距，所以增量为正也可能扣分。最终推荐分可以低于 0 或高于 100，不能当作胜率。
 
-## 更新中文增强版
+### 更新中文增强版
 
 从 CN-5 起，程序每次启动都会在后台分别检查原版和汉化版。打开「工具 → 检查原版与汉化版更新」可查看当前汉化版、最新原版和最新汉化版。若原版领先，程序会提示等待汉化。它只提供本仓库经验证的中文增强版下载，无需安装 Codex。程序访问 GitHub 获取更新清单，确认下载后校验清单的 Ed25519 签名和文件的 SHA-256 摘要。下载完成后可选择是否立即重启。
 
