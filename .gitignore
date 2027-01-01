@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+/ai-data/
+/ai-reviews/
+/build/
+/dist/
+/Debug/

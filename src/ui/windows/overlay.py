@@ -18,6 +18,7 @@ from src.ui.components import (
     TypePieChart,
 )
 from src.ui.live_picks import LivePicks
+from src.ui.ai_panel import AiPanel
 from src.ui.pack_labels import PackLabels
 from src.ui.overlay_keys import OverlayKeys, set_passthrough
 from src.configuration import write_configuration
@@ -266,7 +267,7 @@ class CompactOverlay(tb.Toplevel):
         style.configure("Arc.TNotebook",background=navy,borderwidth=0,tabmargins=0)
         self.notebook = ttk.Notebook(self,style="Arc.TNotebook")
         self.nav=[]
-        for i,title in enumerate(("补充包","实战","统计","牌池")):
+        for i,title in enumerate(("补充包","实战","统计","牌池","AI")):
             btn=outlined(title,lambda n=i:self.notebook.select(n),LEFT,True)
             self.nav.append(btn)
         tkinter.Frame(self,bg="#b79970",height=1).pack(fill=X,padx=3)
@@ -289,6 +290,8 @@ class CompactOverlay(tb.Toplevel):
         self.notebook.add(self.tab_advisor, text=" 实战 ")
         self.notebook.add(self.tab_stats, text=" 统计 ")
         self.notebook.add(self.tab_pool, text=" 牌池 ")
+        self.ai_panel = AiPanel(self.notebook, self.orchestrator.scanner)
+        self.notebook.add(self.ai_panel, text=" AI ")
 
         # 1. Pack Tab (Dynamic Grid)
         self.tab_pack.columnconfigure(0, weight=1)
@@ -394,6 +397,8 @@ class CompactOverlay(tb.Toplevel):
 
     def _on_tab_changed(self, event):
         """Forces Tkinter to redraw the contents of the newly selected tab."""
+        if self.notebook.select() == str(self.ai_panel):
+            self.ai_panel.activate()
         for i,btn in enumerate(self.nav):
             active=self.notebook.index("current")==i
             self.tk.call(btn.master,"configure","-bg","#e5c68e" if active else "#6e6759")
@@ -662,6 +667,8 @@ class CompactOverlay(tb.Toplevel):
         self.filter_btn.configure(text=label+" ▾")
 
         self.current_pack_cards = pack_cards or []
+        if hasattr(self, "ai_panel"):
+            self.ai_panel.refresh()
         taken_cards = self.orchestrator.scanner.retrieve_taken_cards()
         self.current_pool_cards = stack_cards(taken_cards) if taken_cards else []
         missing_cards = self.orchestrator.scanner.retrieve_current_missing_cards()
